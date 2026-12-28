@@ -130,7 +130,7 @@ No resume at hand? Press **I have no resume at hand** and enter the job title yo
 
 <img src="docs/images/1-first-page.png" width="640" alt="The first page with the Add your resume button">
 
-Your first jobs now arrive from the boards that need no account.
+Your first jobs now arrive from the boards that need no account. The first time takes about half a minute.
 
 ### Step 2: Add Waypoint Helper to Chrome
 
