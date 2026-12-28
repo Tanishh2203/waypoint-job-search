@@ -1,0 +1,25 @@
+Asha Demo
+AI Engineer
+Pune, India | asha.demo@example.com | +91 00000 00000
+
+Summary
+AI Engineer with 2 years of experience building chat assistants and search tools with Python and large language models.
+
+Experience
+AI Engineer, Example Labs, Jan 2025 - Present
+- Built a RAG assistant with Python, LangChain and FastAPI that answers questions from 5,000 support articles.
+- Reduced average answer time by 60% with caching and shorter prompts.
+- Automated deployment on AWS with Docker, which saves the team 10 hours every month.
+
+Junior Machine Learning Engineer, Sample Tech, Jan 2024 - Dec 2024
+- Developed text classification models with PyTorch that sort 85% of support tickets correctly.
+- Implemented SQL reports and data cleaning jobs for 6 teams.
+
+Projects
+Resume Matcher: compares a resume with a job description using embeddings and shows missing skills.
+
+Skills
+Python, PyTorch, LangChain, RAG, LLM, Generative AI, FastAPI, SQL, Docker, AWS, Git
+
+Education
+B.Tech in Computer Science, Example University, 2023

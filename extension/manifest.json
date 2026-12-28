@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Waypoint Application Helper",
+  "version": "2.6.7",
+  "description": "Sync job boards and apply from your signed-in Chrome profile using your saved Waypoint profile.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "content_scripts": [{
+    "matches": ["https://waypoint-tanish.vercel.app/*", "http://localhost:4317/*", "http://127.0.0.1:4317/*"],
+    "js": ["waypoint-bridge.js"],
+    "run_at": "document_idle"
+  }],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {"service_worker":"board-background.js","type":"module"},
+  "host_permissions": [
+    "https://waypoint-tanish.vercel.app/*",
+    "http://127.0.0.1:4317/*",
+    "http://127.0.0.1:11434/*",
+    "https://52-66-125-222.sslip.io/*"
+  ],
+  "optional_host_permissions": [
+    "https://naukri.com/*", "https://www.naukri.com/*",
+    "https://foundit.in/*", "https://www.foundit.in/*",
+    "https://instahyre.com/*", "https://www.instahyre.com/*",
+    "https://hirist.com/*", "https://www.hirist.com/*",
+    "https://iimjobs.com/*", "https://www.iimjobs.com/*"
+  ]
+}

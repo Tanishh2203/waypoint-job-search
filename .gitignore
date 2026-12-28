@@ -1,0 +1,15 @@
+node_modules/
+dist/
+data/
+.env
+playwright-report/
+test-results/
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.vercel
+.env*
+cloud.env
+old-database.env
