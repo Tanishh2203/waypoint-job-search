@@ -4,8 +4,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Chec
 import { age, amount, Button, Modal, Notice } from './ui'
 import { BoardMark } from './board-mark'
 import { useGetJobs } from './get-jobs'
-import { helperMessage,linkedElsewhere,noteLink,notePause,pausedBoard,useBoardStatus } from './board-status'
-import { helperNeed } from './progress'
+import { helperMessage,linkedElsewhere,noteLink,notePause,pausedBoard,useBoardStatus,usesHelper } from './board-status'
+import { helperNeed, isNew } from './progress'
 import { CompanyPages, openLists, SearchElsewhere } from './sources'
 import { helperDownload,helperVersion } from '../shared/helper-version.mjs'
 
@@ -78,15 +78,29 @@ function ProfileConnections({data,place,go,show,run,pending,toast}){
 
 // The Helper is an extension for Chrome on a computer, so a phone cannot add it.
 const onPhone=()=>matchMedia('(max-width:620px) and (pointer:coarse)').matches
-function HelperSteps({update}){
-  const [copied,setCopied]=useState(false),address='chrome://extensions'
+const extensionsPage='chrome://extensions'
+function CopyButton({text,name,done}){
+  const [copied,setCopied]=useState(false)
+  return <Button icon={copied?Check:Copy} onClick={()=>navigator.clipboard.writeText(text).then(()=>setCopied(true),()=>{})}>{copied?done:name}</Button>
+}
+const ownAccount=<p className="quiet">The Helper uses your own account, at the pace of a person. Some boards do not like automatic tools, so read their rules and decide yourself which ones you connect.</p>
+// On your own computer the Helper is already there, in the folder of Waypoint.
+function LocalHelperSteps({update,folder}){
+  if(update)return <ol className="steps"><li><strong>Restart the Helper</strong><p>Open {extensionsPage} in a new tab and press the round arrow on the card of Waypoint Application Helper.</p><CopyButton text={extensionsPage} name={'Copy '+extensionsPage} done="Copied, now paste it in a new tab"/></li>
+    <li><strong>Reload this page</strong><p>Your boards stay connected.</p></li></ol>
+  return <><ol className="steps"><li><strong>Open Chrome’s extensions page</strong><p>Paste {extensionsPage} in a new tab. Switch on Developer mode at the top right.</p><CopyButton text={extensionsPage} name={'Copy '+extensionsPage} done="Copied, now paste it in a new tab"/></li>
+    <li><strong>Add the Helper</strong><p>Press “Load unpacked” and choose the folder “extension” inside your Waypoint folder.{/Mac/.test(navigator.platform)&&' Press Command + Shift + G in the window that opens to paste its address:'}</p><p className="copy-line"><code>{folder}</code></p><CopyButton text={folder} name="Copy this address" done="Copied"/></li>
+    <li><strong>Come back to this page</strong><p>It notices the Helper by itself. Then press Connect next to each board that you use.</p></li></ol>{ownAccount}</>
+}
+function HelperSteps({update,local}){
+  if(local)return <LocalHelperSteps update={update} folder={local.folder}/>
   if(onPhone())return <p>The Helper needs Chrome on a computer. Open Waypoint there and come to this page. The jobs it finds show up on this phone too.</p>
   return <><ol className="steps"><li><strong>Download and unzip it</strong>{!update&&<p>Keep the unzipped folder. Chrome uses the Helper from there.</p>}<a className="button primary" href={helperDownload} download><Download size={17}/>Download Helper {helperVersion}</a></li>
     {update?<li><strong>Replace the files in your Helper folder</strong><p>Copy the new files over the old ones. Chrome picks them up by itself, or press Reload on the Helper’s card.</p></li>:
-      <li><strong>Add it to Chrome</strong><p>Open {address} in a new tab. Switch on Developer mode at the top right, choose “Load unpacked” and pick the unzipped folder.</p>
-        <Button icon={copied?Check:Copy} onClick={()=>navigator.clipboard.writeText(address).then(()=>setCopied(true),()=>{})}>{copied?'Copied, now paste it in a new tab':'Copy '+address}</Button></li>}
+      <li><strong>Add it to Chrome</strong><p>Open {extensionsPage} in a new tab. Switch on Developer mode at the top right, choose “Load unpacked” and pick the unzipped folder.</p>
+        <CopyButton text={extensionsPage} name={'Copy '+extensionsPage} done="Copied, now paste it in a new tab"/></li>}
     <li><strong>{update?'Reload this page':'Come back to this page'}</strong><p>{update?'Your boards stay connected.':'It notices the Helper by itself. Then press Connect next to each board that you use.'}</p></li></ol>
-    {!update&&<p className="quiet">The Helper uses your own account, at the pace of a person. Some boards do not like automatic tools, so read their rules and decide yourself which ones you connect.</p>}</>
+    {!update&&ownAccount}</>
 }
 function ManagedConnections({data,place,go,run,pending,show,toast}){
   const [disconnect,setDisconnect]=useState(null)
@@ -110,10 +124,10 @@ function ManagedConnections({data,place,go,run,pending,show,toast}){
   }
   async function connect(board,move=false){
     if(connecting.current.has(board.id))return
-    if(data.cloud){
+    if(usesHelper(data)){
       if(!helperInstalled){setHelperModal(true);return}
       // Without a job title the boards would be searched for the wrong jobs.
-      if(guest&&!data.profile.roles&&!data.profile.title){setProfileFirst(true);return}
+      if(isNew(data)){setProfileFirst(true);return}
       connecting.current.add(board.id)
       setSelected(board.id)
       try{
@@ -138,7 +152,7 @@ function ManagedConnections({data,place,go,run,pending,show,toast}){
     }finally{connecting.current.delete(board.id)}
   }
   useEffect(()=>{
-    if(!data.cloud||!helperInstalled||place.name!=='connect'||place.query.start!=='1')return
+    if(!usesHelper(data)||!helperInstalled||place.name!=='connect'||place.query.start!=='1')return
     const board=data.boards.find(item=>item.id===place.query.board)
     if(!board||startedFromHelper.current.has(board.id))return
     startedFromHelper.current.add(board.id)
@@ -180,8 +194,8 @@ function ManagedConnections({data,place,go,run,pending,show,toast}){
   }
   return <div className="boards"><BackLink place={place} go={go}/>
     <BoardWall {...{data,lists,isConnected,update}}/>{update.report}
-    {data.cloud&&<div id="helper">{need?<section className="card helper-card" aria-label="Waypoint Helper"><header><span className="callout-icon"><Puzzle size={22}/></span><div><h2>{need==='install'?'First, add Waypoint Helper to Chrome':'Update Waypoint Helper to '+helperVersion}</h2><p>{need==='install'?'It is a small Chrome extension. It brings in the jobs from the boards where you have an account, and applies for you.':'You have '+(helper.version||'an older version')+'. The new one finds more jobs and applies more safely.'}</p></div></header><HelperSteps update={need==='update'}/></section>:
-      <Notice tone={helper.checking?'':'good'} icon={helper.checking?Puzzle:CheckCircle2} title={helper.checking?'Looking for Waypoint Helper…':'Waypoint Helper '+(helper.version||'')+' is working'}>{helper.checking?'This takes a second.':<>This is the newest version. It checks your boards every hour while Chrome is open. <a className="text-link" href={helperDownload} download>Download it for another computer</a></>}</Notice>}</div>}
+    {usesHelper(data)&&<div id="helper">{need?<section className="card helper-card" aria-label="Waypoint Helper"><header><span className="callout-icon"><Puzzle size={22}/></span><div><h2>{need==='install'?'First, add Waypoint Helper to Chrome':'Update Waypoint Helper to '+helperVersion}</h2><p>{need==='install'?'It is a small Chrome extension. It brings in the jobs from the boards where you have an account, and applies for you.':'You have '+(helper.version||'an older version')+'. The new one finds more jobs and applies more safely.'}</p></div></header><HelperSteps update={need==='update'} local={data.localHelper}/></section>:
+      <Notice tone={helper.checking?'':'good'} icon={helper.checking?Puzzle:CheckCircle2} title={helper.checking?'Looking for Waypoint Helper…':'Waypoint Helper '+(helper.version||'')+' is working'}>{helper.checking?'This takes a second.':<>This is the newest version. It checks your boards every hour while Chrome {data.localHelper?'and Waypoint are':'is'} open.{!data.localHelper&&<> <a className="text-link" href={helperDownload} download>Download it for another computer</a></>}</>}</Notice>}</div>}
     {returnApp&&total<data.boards.length&&<Notice tone="warn" icon={BriefcaseBusiness} title="An application is waiting">Connect the board below and Waypoint can send it.</Notice>}
     <section className="board-section" aria-labelledby="accounts"><header className="section-head"><div><h2 id="accounts">Your accounts</h2><p role="note">{total} of {data.boards.length} connected. Waypoint collects jobs here and applies with your own account.</p></div></header>
     <div className="board-grid" role="group" aria-label="Job board accounts">
@@ -211,8 +225,8 @@ function ManagedConnections({data,place,go,run,pending,show,toast}){
       })}
     </div></section>
     <OpenBoards {...{data,lists,go,run,pending}}/><CompanyPages pages={lists.pages} go={go} choose={!guest}/><SearchElsewhere data={data} show={show}/>
-    <section className="card how" aria-label="How connections work"><h2>How it works</h2><ul className="how-list"><li><ShieldCheck size={22}/><div><strong>Your password stays in Chrome</strong><p>Waypoint uses the board account you are already signed in to. It never sees the password.</p></div></li><li><RefreshCw size={22}/><div><strong>New jobs arrive by themselves</strong><p>{data.cloud?'The Helper opens each board in a background tab once an hour while Chrome is open.':'Connected boards are checked automatically.'}</p></div></li><li><Send size={22}/><div><strong>You decide what is sent</strong><p>Waypoint only applies to jobs you pick. It asks you when a form needs a new answer.</p></div></li></ul></section>
-    {helperModal&&<Modal title="Add Waypoint Helper first" close={()=>setHelperModal(false)}><p>The Helper connects the board account in this Chrome profile to Waypoint.</p><HelperSteps/></Modal>}
+    <section className="card how" aria-label="How connections work"><h2>How it works</h2><ul className="how-list"><li><ShieldCheck size={22}/><div><strong>Your password stays in Chrome</strong><p>Waypoint uses the board account you are already signed in to. It never sees the password.</p></div></li><li><RefreshCw size={22}/><div><strong>New jobs arrive by themselves</strong><p>{usesHelper(data)?'The Helper opens each board in a background tab once an hour while Chrome '+(data.localHelper?'and Waypoint are':'is')+' open.':'Connected boards are checked automatically.'}</p></div></li><li><Send size={22}/><div><strong>You decide what is sent</strong><p>Waypoint only applies to jobs you pick. It asks you when a form needs a new answer.</p></div></li></ul></section>
+    {helperModal&&<Modal title="Add Waypoint Helper first" close={()=>setHelperModal(false)}><p>The Helper connects the board account in this Chrome profile to Waypoint.</p><HelperSteps local={data.localHelper}/></Modal>}
     {permissionBoard&&<Modal title={'Allow '+permissionBoard+' once'} close={()=>setPermissionBoard('')} footer={<Button tone="primary" onClick={()=>setPermissionBoard('')}>Got it</Button>}><p>Chrome asks you to approve each board the first time.</p><ol className="steps"><li><strong>Open Waypoint Helper in Chrome’s toolbar</strong><p>Click the puzzle piece at the top right, then Waypoint Application Helper.</p></li><li><strong>Press Connect next to {permissionBoard} and choose Allow</strong></li><li><strong>Sign in to {permissionBoard} if it asks</strong><p>The Helper finishes the rest.</p></li></ol></Modal>}
     {profileFirst&&<Modal title="First, say which jobs you want" close={()=>setProfileFirst(false)} footer={<Button tone="primary" onClick={()=>go('profile')}>Fill in my profile</Button>}><p>Waypoint searches the boards for the job titles in your profile. Add your resume or a job title, then connect your boards.</p></Modal>}
     {taken&&<Modal title={'Move '+taken.name+' to this account?'} close={()=>setTaken(null)} footer={<><Button onClick={()=>setTaken(null)}>Leave it</Button><Button tone="primary" onClick={()=>{setTaken(null);void connect(taken,true)}}>Move it here</Button></>}><p>This Chrome brings {taken.name} to another Waypoint account. If you move it, new jobs from {taken.name} come to you and no longer to that account. To keep both, use another Chrome profile.</p></Modal>}

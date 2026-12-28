@@ -3,7 +3,7 @@ import { JobText } from './job-text'
 import { useBoardStatus } from './board-status'
 import { ApplyResults, ApproveJobs } from './discover'
 import { DidYouApply, FindApplied } from './applied'
-import { groupOf, listed, openVisits, profileProgress, queueFor, reasonFor, shownStatus, stageGroups } from './progress'
+import { groupOf, isNew, listed, openVisits, profileProgress, queueFor, reasonFor, shownStatus, stageGroups } from './progress'
 import { BrowserApplication, QuestionField } from './browser-apply'
 import { ArrowDownToLine, ArrowLeft, ArrowRight, BriefcaseBusiness, Check, Clipboard, FileText, Inbox, Link2, Mail, Plus, RefreshCw, Save, Send, Sparkles, Upload, UserRound } from 'lucide-react'
 import { age, api, Button, Chip, date, Download, Empty, External, Field, Heading, Hint, Logo, Modal, Notice, Panel, Rows, Status, statusName, Tabs } from './ui'
@@ -12,7 +12,7 @@ const profileSections=[['resume','Resume'],['about','About you'],['wants','Jobs 
 export function Profile({data,place,go,run,pending,toast}){
   const [form,setForm]=useState({...data.profile}),[importing,setImporting]=useState(false),[original,setOriginal]=useState(null),[changed,setChanged]=useState(false)
   const {missing,percent}=profileProgress(form.demo?{...form,demo:!changed}:form)
-  const newcomer=data.account?.owner===false&&!data.profile.roles&&!data.profile.title
+  const newcomer=isNew(data)
   const [section,setSection]=useState(['resume','about','wants','history'].includes(place.query.section)?place.query.section:place.query.application||data.profile.resume&&!data.profile.demo?'about':'resume')
   const f=key=>({value:form[key]||'',onChange:e=>{setChanged(true);setForm(old=>({...old,[key]:e.target.value}))}})
   async function upload(e){
@@ -42,7 +42,7 @@ export function Profile({data,place,go,run,pending,toast}){
     <Tabs label="Profile sections" value={section} onChange={setSection} options={profileSections.filter(([id])=>id!=='answers'||answers.length).map(([id,name])=>[id,name,id==='answers'?answers.length:undefined])}/>
     <form className="stack" onSubmit={async e=>{
       e.preventDefault()
-      if(data.account?.owner===false&&!String(form.roles||form.title).trim()){setSection('wants');toast('Enter at least one job title that you want.',true);return}
+      if((data.account?.owner===false||data.localHelper)&&!String(form.roles||form.title).trim()){setSection('wants');toast('Enter at least one job title that you want.',true);return}
       if(original){
         const uploaded=await run('master-pdf','/profile/resume/pdf','POST',original)
         if(!uploaded)return

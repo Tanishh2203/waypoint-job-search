@@ -1,3 +1,2 @@
-import { readFileSync } from 'node:fs'
-export const engineOrigin=JSON.parse(readFileSync('deploy/production.json','utf8')).cloudApi
+export const engineOrigin='http://127.0.0.1:4317'
 export const engineHost=new URL(engineOrigin).hostname

@@ -1,7 +1,7 @@
 // Chrome reads the files of this unpacked extension again only after a reload.
 // The Helper compares the version in its own folder with the one that is
 // running, and reloads itself when they differ and nothing is in progress.
-const site='https://waypoint-tanish.vercel.app/*'
+const site=['http://localhost:4317/*','http://127.0.0.1:4317/*']
 const triedKey='waypoint-reloaded-for'
 
 export async function reloadWhenUpdated(idle){

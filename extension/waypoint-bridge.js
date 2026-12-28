@@ -3,7 +3,7 @@
 // must stay silent so that only one of them answers.
 if(!globalThis.waypointBridge){
   globalThis.waypointBridge=true
-  const appOrigin='https://waypoint-tanish.vercel.app'
+  const appOrigins=['http://localhost:4317','http://127.0.0.1:4317']
   const listen=event=>{
     if(event.source!==window||event.origin!==location.origin||event.data?.source!=='waypoint')return
     if(!chrome.runtime?.id){window.removeEventListener('message',listen);return}
@@ -12,12 +12,12 @@ if(!globalThis.waypointBridge){
       window.postMessage({source:'waypoint-helper',type:'READY',nonce,version:chrome.runtime.getManifest().version,protocol:2},location.origin)
       return
     }
-    if(type==='SET_SEARCH_ROLES'&&location.origin===appOrigin&&typeof event.data.roles==='string'){
+    if(type==='SET_SEARCH_ROLES'&&appOrigins.includes(location.origin)&&typeof event.data.roles==='string'){
       const {roles,years}=event.data
       chrome.storage.local.set({searchRoles:roles.slice(0,400),...(typeof years==='string'?{searchYears:years.slice(0,6)}:{})})
       return
     }
-    if(!['CONNECT_BOARD','OPEN_BOARD','BOARD_STATUS','SYNC_BOARD','SYNC_ALL_BOARDS','SYNC_APPLIED','AUTO_APPLY','CHECK_APPLICATION','LOCAL_MODEL'].includes(type)||location.origin!==appOrigin)return
+    if(!['CONNECT_BOARD','OPEN_BOARD','BOARD_STATUS','SYNC_BOARD','SYNC_ALL_BOARDS','SYNC_APPLIED','AUTO_APPLY','CHECK_APPLICATION','LOCAL_MODEL'].includes(type)||!appOrigins.includes(location.origin))return
     const kind={CONNECT_BOARD:'waypoint-connect-board',OPEN_BOARD:'waypoint-open-board',BOARD_STATUS:'waypoint-board-status',SYNC_BOARD:'waypoint-sync-board',SYNC_ALL_BOARDS:'waypoint-sync-all-boards',SYNC_APPLIED:'waypoint-sync-applied',AUTO_APPLY:'waypoint-auto-apply',CHECK_APPLICATION:'waypoint-check-application',LOCAL_MODEL:'waypoint-local-model'}[type]
     const answer=response=>window.postMessage({source:'waypoint-helper',type:type==='AUTO_APPLY'?'AUTO_APPLY_RESULT':'CONNECT_RESULT',nonce,...response},location.origin)
     try{
@@ -37,7 +37,7 @@ if(!globalThis.waypointBridge){
   // Back from a job board: the Helper looks whether you applied there, and the
   // page then shows the new status.
   const shown=()=>{
-    if(document.visibilityState!=='visible'||location.origin!==appOrigin||!chrome.runtime?.id)return
+    if(document.visibilityState!=='visible'||!appOrigins.includes(location.origin)||!chrome.runtime?.id)return
     chrome.runtime.sendMessage({type:'waypoint-page-shown'},answer=>{
       void chrome.runtime.lastError
       const results=(answer?.results||[]).filter(result=>result.changed)

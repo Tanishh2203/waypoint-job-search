@@ -11,7 +11,7 @@ const path=name=>'/job-listings-ai-ml-engineer-example-'+ids[name]
 const nameOf=text=>Object.keys(ids).find(name=>text.includes(ids[name]))
 let helper,page,clicks
 const pages=({hostname,pathname,search})=>{
-  if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Waypoint</h1>'
   if(hostname!=='www.naukri.com')return
   if(pathname==='/clicked'){clicks.push(nameOf(search));return 'ok'}
   const name=nameOf(pathname+search)
@@ -49,7 +49,7 @@ test.beforeAll(async()=>{
   if(!executablePath)return
   helper=await openPlainHelper(pages)
   await helper.evaluate(()=>chrome.storage.local.set({'waypoint-board-naukri':'ab'.repeat(24)}))
-  page=await helper.open('https://waypoint-tanish.vercel.app/')
+  page=await helper.open('http://localhost:4317/')
 })
 test.afterAll(()=>helper?.close())
 test.beforeEach(()=>{

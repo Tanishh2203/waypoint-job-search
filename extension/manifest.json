@@ -10,7 +10,7 @@
     "alarms"
   ],
   "content_scripts": [{
-    "matches": ["https://waypoint-tanish.vercel.app/*", "http://localhost:4317/*", "http://127.0.0.1:4317/*"],
+    "matches": ["http://localhost:4317/*", "http://127.0.0.1:4317/*"],
     "js": ["waypoint-bridge.js"],
     "run_at": "document_idle"
   }],
@@ -19,10 +19,9 @@
   },
   "background": {"service_worker":"board-background.js","type":"module"},
   "host_permissions": [
-    "https://waypoint-tanish.vercel.app/*",
+    "http://localhost:4317/*",
     "http://127.0.0.1:4317/*",
-    "http://127.0.0.1:11434/*",
-    "https://52-66-125-222.sslip.io/*"
+    "http://127.0.0.1:11434/*"
   ],
   "optional_host_permissions": [
     "https://naukri.com/*", "https://www.naukri.com/*",

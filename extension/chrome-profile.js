@@ -1,7 +1,7 @@
 import { readBoardPage } from './board-page.js'
 
-const appUrl='https://waypoint-tanish.vercel.app/connect'
-const engineUrl='https://52-66-125-222.sslip.io'
+const appUrl='http://localhost:4317/connect'
+const engineUrl='http://127.0.0.1:4317'
 const boards={
   naukri:{host:'naukri.com',name:'Naukri',start:'https://www.naukri.com/ai-ml-jobs?jobAge=1'},
   foundit:{host:'foundit.in',name:'Foundit',start:'https://www.foundit.in/search/ai-ml-jobs'},

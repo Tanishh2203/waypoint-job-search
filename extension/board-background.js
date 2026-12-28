@@ -33,12 +33,10 @@ async function startPage(id){
   return pages.some(url=>url.startsWith(boardStarts[id]))?boardStarts[id]:pages[0]||boardStarts[id]
 }
 const openBoard=(tabId,id)=>setTimeout(()=>void startPage(id).then(url=>chrome.tabs.update(tabId,{url})).catch(()=>{}),400)
-const cloudEngine='https://52-66-125-222.sslip.io'
-// Linking a board used to save the cloud address. Only a local engine counts
-// now, so linked boards follow the Helper when the cloud engine moves.
+const thisComputer='http://127.0.0.1:4317'
 async function engineAddress(){
   const {engineUrl}=await chrome.storage.local.get('engineUrl')
-  return /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(engineUrl||'')?engineUrl:cloudEngine
+  return /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(engineUrl||'')?engineUrl:thisComputer
 }
 // A board that refuses this browser keeps refusing while requests continue.
 // Leave it alone for a while instead of asking again at the next refresh.
@@ -591,16 +589,16 @@ chrome.runtime.onMessage.addListener((message,sender)=>{
   if(sender.id===chrome.runtime.id&&message?.type==='sync-open-boards')void refreshAll(false,true)
 })
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
-  if(['waypoint-page-shown','waypoint-sync-applied'].includes(message?.type)&&/^https:\/\/waypoint-tanish\.vercel\.app\//.test(sender.url||'')&&sender.tab?.id){
+  if(['waypoint-page-shown','waypoint-sync-applied'].includes(message?.type)&&/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')&&sender.tab?.id){
     void (message.type==='waypoint-page-shown'?checkVisited():syncAllApplied(undefined,{all:message.all===true})).then(results=>respond({ok:results.some(result=>result.ok),results}))
       .catch(error=>respond({ok:false,error:error.message||'Waypoint Helper could not read your applications.'})).finally(updateSoon)
     return true
   }
-  if(message?.type==='waypoint-sync-all-boards'&&/^https:\/\/waypoint-tanish\.vercel\.app\//.test(sender.url||'')&&sender.tab?.id){
+  if(message?.type==='waypoint-sync-all-boards'&&/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')&&sender.tab?.id){
     void refreshAll(false,true,message.roles).then(results=>respond({ok:results.some(result=>result.ok),results})).catch(error=>respond({ok:false,error:error.message||'Waypoint Helper could not sync the connected boards.'}))
     return true
   }
-  if(!['waypoint-connect-board','waypoint-open-board','waypoint-board-status','waypoint-sync-board','waypoint-auto-apply','waypoint-check-application'].includes(message?.type)||!/^https:\/\/waypoint-tanish\.vercel\.app\//.test(sender.url||'')||!sender.tab?.id)return
+  if(!['waypoint-connect-board','waypoint-open-board','waypoint-board-status','waypoint-sync-board','waypoint-auto-apply','waypoint-check-application'].includes(message?.type)||!/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')||!sender.tab?.id)return
   const {board,code}=message
   if(!boardStarts[board]){respond({ok:false,error:'Unknown job board.'});return}
   if(message.type==='waypoint-auto-apply'||message.type==='waypoint-check-application'){
@@ -622,7 +620,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     const origins=['https://'+domain+'/*','https://www.'+domain+'/*']
     void chrome.permissions.contains({origins}).then(granted=>{
       if(!granted){respond({ok:false,permissionRequired:true,error:'Open Waypoint Helper from the Chrome toolbar and choose Connect for '+board+'. Chrome will ask once for permission, then finish linking after sign-in.'});return}
-      return chrome.storage.local.set({['waypoint-pair-'+board]:code,engineUrl:cloudEngine}).then(()=>{
+      return chrome.storage.local.set({['waypoint-pair-'+board]:code,engineUrl:thisComputer}).then(()=>{
         respond({ok:true})
         openBoard(sender.tab.id,board)
       })
@@ -654,7 +652,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
 // The Waypoint website asks for summaries and drafts. Without a request it only
 // wants to know which model would answer.
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
-  if(message?.type!=='waypoint-local-model'||sender.id!==chrome.runtime.id||!sender.tab?.id||!/^https:\/\/waypoint-tanish\.vercel\.app\//.test(sender.url||''))return
+  if(message?.type!=='waypoint-local-model'||sender.id!==chrome.runtime.id||!sender.tab?.id||!/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||''))return
   const {messages,maxTokens,format}=message.request||{}
   if(message.request&&!readable(messages,60000)){respond({ok:false,error:'This text is too long for the model.'});return}
   void (message.request?askModel({messages,format,maxTokens:Math.min(1600,Math.max(50,Number(maxTokens)||400)),timeout:120000}):localModel().then(model=>model?{model}:null))

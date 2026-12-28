@@ -11,12 +11,10 @@ import { applyJob, checkApplication, nextCheck, nextLook, saveKeptResults } from
 import { appliedSummary } from './applied'
 import { Home } from './home'
 import { Discover, Companies, JobForm } from './discover'
-import { tidy } from './progress'
+import { isNew, tidy } from './progress'
 import { Applications, InboxPage, Profile, ResumeStudio } from './workspace'
 import { Outreach, Workflows, Integrations, Account, Help, Invite } from './extensions'
 import { Connections } from './connections'
-import { Privacy } from './privacy'
-import { Welcome } from './welcome'
 
 const primary=[['home','Home',House],['discover','Jobs',BriefcaseBusiness],['applications','Applications',Send],['connect','Boards',Link2],['profile','Profile',UserRound]]
 const more=[
@@ -53,7 +51,7 @@ function App(){
   useEffect(()=>{
     if(!import.meta.env.PROD||!data||!['home','discover'].includes(place.name)||place.query.job||place.query.feed==='sample'||automaticRefresh.current)return
     // Somebody new first says which jobs they want.
-    if(data.account?.owner===false&&!data.profile.roles&&!data.profile.title)return
+    if(isNew(data))return
     automaticRefresh.current=true
     // lastSync.date also moves when only a job board was checked.
     const listsChecked=Math.max(0,...(data.lastSync?.results||[]).map(result=>Date.parse(result.date||'')||0))
@@ -98,7 +96,7 @@ function App(){
     // Without a board there is nothing to follow closely. An open page still
     // asks now and then, which also keeps the hourly job check going.
     const often=place.name==='connect'||linked
-    if(!often&&!isCloud)return
+    if(!often&&!isCloud&&!data.localHelper)return
     // Cloud workspace responses include the full job and application state. Keep
     // board status fresh without pulling the whole workspace from Postgres every
     // few seconds (which quickly uses up the free transfer allowance).
@@ -188,11 +186,7 @@ function App(){
   },[unclear?.app.id,unclear?.at])
   const context={data,place,finding,applying,applyJobs,checking,reload:load,go,run,pending,show:(name,fields=null)=>{setPrefill(fields);setModal(name)},toast:(message,error=false)=>setToast({message,error})}
   if(place.name==='hosted'&&!isHosted)return <HostedLinkPage/>
-  if(place.name==='privacy'&&isCloud)return <Privacy/>
-  // Somebody who is not signed in gets the welcome page first. /welcome shows it
-  // to everybody. A sign-in that ran out goes straight to the sign-in page.
   const signedIn=!needsHostedConnection()
-  if(isCloud&&(place.name==='welcome'||place.name==='home'&&!data&&!signedIn&&!hostedOpening&&!error))return <Welcome signedIn={signedIn} start={()=>{history.pushState({},'',signedIn?'/':'/signin');setPlace(current());scrollTo(0,0)}}/>
   if(isCloud&&!data)return <CloudConnection byKey={place.name==='owner'} error={error} opening={hostedOpening} retry={()=>{setPlace(current());openHosted()}} onError={setError}/>
   if(isHosted&&!data)return <HostedConnection error={error} opening={hostedOpening} retry={openHosted}/>
   if(!data)return <div className="boot"><Mark size={48}/><h1>Waypoint</h1><p>{error||'Opening your workspace…'}</p>{error&&<Button onClick={()=>location.reload()}>Reload</Button>}</div>

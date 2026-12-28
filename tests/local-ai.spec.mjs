@@ -107,7 +107,7 @@ test('the Helper lets only Waypoint use the model on this computer',async({baseU
       postMessage({source:'waypoint',type:'LOCAL_MODEL',nonce,request},location.origin)
     }),request)
     const site=await context.newPage()
-    await site.goto('https://waypoint-tanish.vercel.app/')
+    await site.goto('http://localhost:4317/')
     expect(await ask(site)).toMatchObject({ok:true,model:'qwen3-vl:4b-instruct'})
     const messages=[{role:'user',content:'Hello'}]
     expect(await ask(site,{messages,format:'json',maxTokens:99999})).toMatchObject({ok:true,content:'{"ok":true}',model:'qwen3-vl:4b-instruct'})

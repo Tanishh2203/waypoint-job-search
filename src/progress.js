@@ -1,4 +1,5 @@
 // What each application needs next, in plain words. Home and Applications share it.
+import { usesHelper } from './board-status'
 import { canAutoApply, currentPortal } from './helper'
 import { helperVersion, isOlderVersion } from '../shared/helper-version.mjs'
 
@@ -65,10 +66,13 @@ export function profileProgress(profile){
   const missing=profileParts.filter(part=>!filled(part)).map(([,label])=>label)
   return {missing,percent:Math.round((profileParts.length-missing.length)/profileParts.length*100)}
 }
+// Somebody new first says which jobs they want. The owner of the online
+// Waypoint starts with an example instead.
+export const isNew=data=>(data.account?.owner===false||Boolean(data.localHelper))&&!data.profile.roles&&!data.profile.title
 export const listed=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1)
 
 export function helperNeed(data,helper){
-  if(!data.cloud||helper.checking)return ''
+  if(!usesHelper(data)||helper.checking)return ''
   if(!helper.installed)return 'install'
   return !(helper.protocol>=2)||isOlderVersion(helper.version)?'update':''
 }

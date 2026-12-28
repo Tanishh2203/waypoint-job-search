@@ -11,7 +11,7 @@ test('the installed Helper reads every feed once per posting and reports its cov
   const visited=[],levels=new Set()
   const {context,close,worker:start}=await openHelper(baseURL,({hostname,pathname,search})=>{
     // The live site sends the saved profile to the Helper.
-    if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Waypoint</h1>'
     if(!hostname.endsWith('iimjobs.com')||pathname==='/favicon.ico')return
     // Real boards keep ads and trackers loading long after the results show.
     if(pathname==='/never-finishes.png')return null
@@ -36,7 +36,7 @@ test('the installed Helper reads every feed once per posting and reports its cov
     const {token}=await pair.json()
     await worker.evaluate(([engineUrl,token])=>chrome.storage.local.set({engineUrl,'waypoint-board-iimjobs':token}),[baseURL,token])
     const site=await context.newPage()
-    await site.goto('https://waypoint-tanish.vercel.app/')
+    await site.goto('http://localhost:4317/')
     await site.evaluate(()=>postMessage({source:'waypoint',type:'SET_SEARCH_ROLES',roles:'AI Engineer, ML Engineer, Gen AI Engineer, Agentic AI Engineer',years:'1.5'},location.origin))
     await expect.poll(()=>worker.evaluate(()=>chrome.storage.local.get('searchYears'))).toEqual({searchYears:'1.5'})
     const popup=await context.newPage()

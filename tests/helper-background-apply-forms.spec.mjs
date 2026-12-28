@@ -150,7 +150,7 @@ const simple=(name,after,before='')=>{
 }
 let helper,page,notes
 const pages=({hostname,pathname,searchParams})=>{
-  if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Waypoint</h1>'
   if(pathname==='/note'){notes.push({kind:searchParams.get('kind'),hidden:searchParams.get('visibility')==='hidden',data:JSON.parse(searchParams.get('data'))});return 'ok'}
   if(pathname==='/myapply/saveApply')return '<h1>Thanks</h1><p>You have successfully applied to</p><p>AI Engineer</p>'
   if(pathname==='/job/applied')return '<title>Job Applied</title><p>Your application has been submitted successfully!</p>'
@@ -182,7 +182,7 @@ test.beforeAll(async()=>{
   if(!executablePath)return
   helper=await openPlainHelper(pages)
   await helper.evaluate(()=>chrome.storage.local.set(Object.fromEntries(['hirist','iimjobs','naukri','foundit','instahyre'].map(name=>['waypoint-board-'+name,'ab'.repeat(24)]))))
-  page=await helper.open('https://waypoint-tanish.vercel.app/')
+  page=await helper.open('http://localhost:4317/')
 })
 test.afterAll(()=>helper?.close())
 test.beforeEach(()=>{

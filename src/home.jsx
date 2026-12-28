@@ -5,7 +5,7 @@ import { useBoardStatus } from './board-status'
 import { JobCard, useApply } from './discover'
 import { Basis, openLists } from './sources'
 import { closeFit, jobViews, newestFirst, openTab, shownViews, viewCounts } from './job-views'
-import { actionsFor, groupOf, listed, stageGroups } from './progress'
+import { actionsFor, groupOf, isNew, listed, stageGroups } from './progress'
 import { amount, age, Button, Empty, properName } from './ui'
 import { DAY, cities, withinWindow } from '../shared/job-discovery.mjs'
 
@@ -26,7 +26,7 @@ function Welcome({data,go}){
 }
 export function Home(props){
   const {data,go,run,finding}=props
-  const guest=data.account?.owner===false,ready=Boolean(data.profile.roles||data.profile.title)
+  const guest=data.account?.owner===false
   const board=useBoardStatus(data)
   const {apply,pending,byJob,manual}=useApply(props,board.helper)
   const [text,setText]=useState(''),[city,setCity]=useState(''),[all,setAll]=useState(false)
@@ -45,7 +45,7 @@ export function Home(props){
   const count=stage=>applications.filter(app=>groupOf(data,app)===stage).length
   const views=shownViews(data)
   const now=new Date(),counts=useMemo(()=>viewCounts(data),[data]),lists=useMemo(()=>openLists(data),[data])
-  if(guest&&!ready)return <Welcome data={data} go={go}/>
+  if(isNew(data))return <Welcome data={data} go={go}/>
   // Not every profession has freelance or US jobs. An empty tile helps nobody.
   const kinds=guest?views.filter(id=>id==='you'||counts[id]>0):views
   return <div className="home">

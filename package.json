@@ -1,17 +1,14 @@
 {
   "name": "waypoint",
   "version": "1.0.0",
-  "description": "",
+  "description": "Find jobs that fit your resume, apply from your own Chrome, and track every application. Runs on your own computer.",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test",
-    "test:parallel": "node tests/parallel.mjs",
-    "dev": "node --env-file-if-exists=.env server/index.mjs --dev",
-    "start": "node --max-old-space-size=256 --max-semi-space-size=4 --env-file-if-exists=.env server/index.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
     "build": "vite build",
-    "build:helper": "node deploy/helper-zip.mjs",
-    "deploy:vercel": "node deploy/vercel.mjs",
-    "migrate:postgres": "node --env-file-if-exists=.env deploy/migrate-postgres.mjs"
+    "dev": "node --env-file-if-exists=.env server/index.mjs --dev",
+    "test": "playwright test",
+    "test:parallel": "node tests/parallel.mjs"
   },
   "keywords": [],
   "author": "",

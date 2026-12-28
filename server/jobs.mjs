@@ -2,6 +2,7 @@ import sanitize from 'sanitize-html'
 import { DomUtils, parseDocument } from 'htmlparser2'
 import { change, read, now } from './store.mjs'
 import { isOwner, person } from './person.mjs'
+import { localHelper } from './board-mode.mjs'
 import { pagesWithin, sharedPage } from './shared-pages.mjs'
 import { applicationTarget,targetKey } from './apply/targets.mjs'
 import { canonical, copies, hash, isPast, keptIds, key, mergeKey, normalize, opening, pastKeys } from './job-key.mjs'
@@ -178,7 +179,7 @@ export function dropJobs(state,gone){
 // Waypoint keeps what is recent and fits your profile. A job without a date
 // counts from the day it was found, and so does one that you added yourself.
 export const keepChoices=[7,15,30,60,0]
-const targetedBy=profile=>(!profile.demo||!isOwner())&&Boolean((profile.roles||profile.title||'').trim())
+const targetedBy=profile=>(!profile.demo||!isOwner()||localHelper)&&Boolean((profile.roles||profile.title||'').trim())
 const oldest=state=>{const days=state.settings.keepDays??15;return days>0?Date.now()-days*24*60*60000:0}
 const agedBy=state=>{
   const limit=oldest(state)

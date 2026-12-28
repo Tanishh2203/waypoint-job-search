@@ -2,54 +2,44 @@
 
 How to use Waypoint is in the [README](../README.md). This file is for whoever changes or runs the code.
 
-Waypoint is a private job search workspace. It has one owner, who can let other people in with their own Google accounts. It collects jobs from five Indian job boards, about 70 public job lists and career pages, ranks them against your profile, and helps you apply from your own Chrome profile.
-
-- **Site:** https://waypoint-tanish.vercel.app
+Waypoint is a private job search workspace for one person on one computer. It collects jobs from five Indian job boards and about 70 public job lists and career pages, ranks them against your profile, and helps you apply from your own Chrome profile.
 
 ## How it fits together
 
 | Part | Runs on | Does |
 | --- | --- | --- |
-| Interface (`src/`) | Vercel | React 19 and Vite |
-| Engine (`server/`) | The owner's AWS server ([deploy/SERVER-GUIDE.md](../deploy/SERVER-GUIDE.md)) | Express 5 API, matching, workspace storage |
-| Database | SQLite on that server, or Postgres | One workspace row and the original résumé PDF |
+| Interface (`src/`) | Your browser, at http://localhost:4317 | React 19 and Vite |
+| Engine (`server/`) | Your computer, Node.js 24 or later | Express 5 API, matching, storage |
+| Database | A SQLite file in `data/` | One workspace and the original résumé PDF |
 | Waypoint Helper (`extension/`) | Your Chrome profile | Reads boards you are signed in to and fills applications |
 
-Your board passwords and cookies stay in Chrome. The Helper works only while Chrome is running. Job summaries, message drafts and written answers use Ollama on your Mac when it is running.
+The engine listens on `127.0.0.1` only, so other computers cannot reach it. It has no sign-in: whoever uses this computer account can open it. Your board passwords and cookies stay in Chrome.
 
-The owner signs in with the Google account that they linked under Account. Somebody who is not signed in first sees the welcome page (`src/welcome.jsx`), with a short film of Waypoint (`src/welcome-demo.jsx`); **Get started** leads to `/signin`, which shows only Google. `/welcome` shows the page to everybody. The access key is a spare for the owner, on `/owner`. Do not share the key.
+The Helper is fixed to port 4317 (`extension/manifest.json`, `waypoint-bridge.js`, `board-background.js`, `chrome-profile.js`, `self-update.js` and `popup.html`). It only has permission for this address, for Ollama on this computer and, once you allow it, for the five job boards.
 
-Other people can sign in with Google once the owner opens Waypoint under **Account → Other people**. It is closed by default and only works on a server with its own SQLite database. How it is kept apart:
+The code also has parts for running Waypoint on a server for several people (`WAYPOINT_CLOUD`). They are switched off here, and this version has no guide for them.
 
-- `server/person.mjs` knows whose request is running. `server/store.mjs` reads and saves only that person's workspace. Online there is no default: code that does not say whose data it wants gets an error.
-- The owner's workspace and everybody else's are in different tables. `server/people.mjs` holds the accounts, the limit on places, deleting an account and the daily backup.
-- Other people get the same job boards and the same Helper as the owner, with their own board accounts. One Chrome profile brings a board to one Waypoint account at a time.
-- Other people can only use the routes in `guestRoutes` (`server/index.mjs`). A new route is closed to them until it is added there.
-- `server/shared-pages.mjs` keeps public job pages for up to an hour, so a board is read once and not once for each person.
-- `tests/several-people.spec.mjs` checks all of this against the real engine.
-- The website shows them a shorter menu. `ownerPages` in `src/main.jsx` lists the pages that only the owner gets.
-
-## Run it locally
-
-Use Node.js 24 or later.
+## Run it
 
 ```sh
 npm ci
-npm run dev
+npm run build
+npm start      # the built version
+npm run dev    # while you change the code
 ```
 
-Open http://127.0.0.1:4317/. Without `DATABASE_URL`, the workspace is a local file in `data/`. On macOS, **Start Waypoint.command** installs, builds and opens the app.
+Settings are optional. They are explained in `.env.example`.
 
 ## Connect and apply
 
 ### Use the Chrome profile you already sign in with
 
-1. In **Boards**, download Waypoint Helper and unzip it to a folder you will keep.
-2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select that folder.
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Choose **Load unpacked** and select the folder `extension`.
 3. Choose **Connect** next to a board, in Waypoint or in the Helper's toolbar popup, and approve Chrome's site permission. After you sign in to the board, the Helper finishes linking it.
 4. In **Jobs**, press **Get new jobs**. It checks your connected boards, the six remote boards and the company pages. The report shows, for each board, how many listings were read, how many are new and how many fit your profile. Jobicy allows one check an hour, so the report may name the next time instead.
 
-**To update the Helper,** replace the files in the same folder, `manifest.json` last. From 2.4.0 it notices the new version and restarts itself within a few minutes, as long as Developer mode stays on. Older versions need Reload on their card in `chrome://extensions`. Do not load a second copy: Chrome ties the connections to the folder.
+**After an update** (`git pull`) the Helper notices its new version and restarts itself within a few minutes, as long as Developer mode stays on. Do not load a second copy: Chrome ties the connections to the folder.
 
 The Helper checks connected boards about once an hour in temporary background tabs. It reads the recommendations page and searches for your target roles at your saved experience level, up to eight pages per board. A board can list far more jobs than those pages show. One sync adds at most 70 new listings, the most relevant first, and the next sync continues.
 
@@ -74,25 +64,13 @@ A US-only job never counts as a strong match, because many of these employers ne
 
 Open a job and choose **How this score is made** to see the points for role, skills, location, work mode and recency, and what was taken off for seniority or missing experience. 75% and above counts as a strong match. A job that asks for at least two more years than your profile lists cannot score above 74%. A senior or lead role that doesn’t state its years is capped the same way while you have under three years. Internships are left out of **For you** once you have a year of work, unless one of your target roles is an internship.
 
-### Use Waypoint’s separate browser (local installation)
-
-A local installation can also keep board sessions in its own Chrome window.
-
-1. In **Boards**, choose **Connect** next to your board. Waypoint opens it in its own window.
-2. Sign in on the board in Waypoint’s Chrome window. Complete any password, OTP, or verification step there. Open your board profile or applications page if requested, then return to Waypoint. The board will display **Connected** once Waypoint sees a signed-in candidate page.
-3. After connection, Waypoint syncs the board’s recommendations or search results, then checks hourly while running. **Check now** refreshes a board immediately. To follow a different search, open its results in the Waypoint Chrome window and choose **More → Use the open results page**. An expired sign-in pauses work until you reconnect. Previously imported jobs remain available.
-4. To add a listing immediately, open it in Waypoint’s Chrome window and use **More → Add the open job** for that board. A listing can also be added by URL. Greenhouse and Ashby employer feeds provide a live starting list.
-5. Select **Apply for me** on a supported job to authorize that single application. Employer forms use your saved original PDF by default, or a resume already selected for that job. Candidate boards use their active profile and resume. **Apply on site** opens listings that require an external form.
-6. The browser fills supported fields and pauses for sign-in, verification, unsupported consent, and unanswered questions. Follow the application’s activity and look for an employer confirmation. If a submit action produces an ambiguous result, check the original site before reopening the attempt.
-7. **Select several** can queue multiple roles or apply to up to five supported selections after a single approval. The run starts with the strongest match and reports each result separately.
-
-The browser adapters cover supported direct Naukri, Workday, and Ashby forms, with a Greenhouse candidate-form path and native apply controls for Foundit, Instahyre, Hirist, and IIM Jobs. Forms vary by site and employer. Candidate accounts, CAPTCHA or email-code entry, and any unrecognized form steps can require you to continue in Chrome. Employer-issued Ashby or Greenhouse API keys are optional and scoped to the configured employer board.
-
 ## Local AI
 
-The hosted site uses **Ollama** on your Mac through the Helper, and picks the best model you have installed (`ollama pull qwen3-vl:4b-instruct` is a good one). Ollama only answers extensions on its allowed list, so add `chrome-extension://<the Helper’s ID>` to `OLLAMA_ORIGINS` and restart it.
+Waypoint finds **Ollama** by itself and uses the first of these models that you have installed: `qwen3-vl:4b-instruct`, `qwen3-vl:8b-instruct`, `llama3.1:8b` or `qwen2.5:1.5b`. It sums up jobs, reads resumes and drafts messages.
 
-A local server also detects **Qwen3.5-4B 4-bit via Apple MLX**. Start it with **Start Local AI.command** or run the script from a terminal. It needs Apple Silicon and `uv`, and downloads model weights on the first run. If MLX is offline, Waypoint checks for the configured local Ollama model. Job ranking and resume preparation also have deterministic local fallbacks.
+The Helper can also use it for written questions in application forms. Ollama only answers extensions on its allowed list, so add `chrome-extension://<the Helper’s ID>` to `OLLAMA_ORIGINS` and restart Ollama. The ID is on the Helper’s card in `chrome://extensions`.
+
+On a Mac, Waypoint also detects **Qwen3.5-4B 4-bit via Apple MLX**. Start it with **Start Local AI.command** or run the script from a terminal. It needs Apple Silicon and `uv`, and downloads model weights on the first run. If MLX is offline, Waypoint checks for the configured local Ollama model. Job ranking and resume preparation also have deterministic local fallbacks.
 
 Open **More → Integrations → Check model** to see the active model. To choose another compatible endpoint, copy `.env.example` to `.env` and set `WAYPOINT_MODEL_URL`, `WAYPOINT_MODEL`, and the optional `WAYPOINT_MODEL_KEY`, then restart. Use a loopback model URL for on-device inference.
 
@@ -115,6 +93,6 @@ npm run test:parallel   # the same tests in three isolated groups
 npm run build
 ```
 
-Tests use their own in-memory workspace, never your `data/` folder or the cloud database, and never apply to a real job. Board pages are fixtures copied from the structure of the live sites. One test loads the real Helper in Chromium and is skipped if no Chromium build is installed (`npx playwright install chromium`).
+Tests use their own in-memory workspace, never your `data/` folder, and never apply to a real job. Board pages are fixtures copied from the structure of the live sites. Some tests load the real Helper in Chromium and are skipped if no Chromium build is installed (`npx playwright install chromium`). `tests/local-boards.spec.mjs` goes from the first visit to a sent application, with stand-ins for the five boards.
 
 Fixtures cannot prove that a live board still looks the same, or that an employer accepted an application. Check those with a signed-in refresh, and with a job you really want to apply for.

@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { asOwner, isOwner, owner, person, cache } from './person.mjs'
+import { localHelper } from './board-mode.mjs'
 
 if(process.env.WAYPOINT_REQUIRE_POSTGRES==='1'&&!process.env.DATABASE_URL)throw Error('DATABASE_URL is required on this deployment. SQLite fallback is disabled.')
 const postgres=process.env.DATABASE_URL?new PostgresStorage():null
@@ -105,7 +106,7 @@ const initial = () => ({
 // Somebody new starts without examples and tells Waypoint what they look for.
 export const newcomer=email=>({...initial(),profile:{...demoProfile,email,title:'',city:'',roles:'',locations:'',skills:'',experience:'',country:'India'},jobs:[],sources:[...initial().sources,...newDefaultBoards],freshSources:5})
 asOwner(()=>{
-if (!stored()) {const state=initial();if(postgres)postgres.call('seedWorkspace',[JSON.stringify(state)]);else save(state);bodies.set(owner,JSON.stringify(state))}
+if (!stored()) {const state=localHelper?newcomer(''):initial();if(postgres)postgres.call('seedWorkspace',[JSON.stringify(state)]);else save(state);bodies.set(owner,JSON.stringify(state))}
 else if(read().schema===1) change(state=>{
   state.schema=2
   const starter=initial().sources

@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { executablePath, openHelper } from './extension-browser.mjs'
 
-const site='https://waypoint-tanish.vercel.app/'
+const site='http://localhost:4317/'
 const url=id=>'https://www.naukri.com/job-listings-ai-engineer-example-'+id
 const posting=(status,extra='')=>`<header>Hi, Ada</header><main><section id="job_header"><div><h1>AI Engineer</h1></div><div id="status">${status}</div></section></main>${extra}`
 const apply='<button id="apply-button" onclick="fetch(\'/clicked\'+location.pathname)">Apply</button>'
@@ -13,7 +13,7 @@ test('the installed Helper checks and confirms applications on the exact posting
   test.setTimeout(120000)
   const clicked=[]
   const {context,close,worker:start}=await openHelper(baseURL,({hostname,pathname})=>{
-    if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Waypoint</h1>'
     if(hostname!=='www.naukri.com'||pathname==='/favicon.ico')return
     if(pathname.startsWith('/clicked')){clicked.push(pathname);return 'ok'}
     const id=pathname.split('-').at(-1)

@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 // local workspace or a configured cloud database.
 process.env.WAYPOINT_DB=':memory:'
 delete process.env.DATABASE_URL
+process.env.WAYPOINT_BOARD_MODE??='profile-links'
 // Nor load the owner's local language model. Nothing listens on this port, so
 // the server uses its built-in rules and gives the same result on every machine.
 process.env.WAYPOINT_MODEL_URL='http://127.0.0.1:9/v1'

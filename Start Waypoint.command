@@ -1,22 +1,22 @@
 #!/bin/zsh
+# Double-click this on a Mac. It prepares Waypoint when that is needed, starts
+# it and opens the page. Close the window to stop Waypoint.
 set -eu
 cd -- "${0:A:h}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-command -v node >/dev/null || { echo "Install Node.js 24 or newer to run Waypoint."; exit 1; }
-[ -d node_modules ] || npm ci
-[ -f dist/index.html ] || npm run build
-WAYPOINT_LAUNCH_PORT=$(node --env-file-if-exists=.env -e "process.stdout.write(process.env.PORT || '4317')" 2>/dev/null)
-if ! curl -fsS --max-time 2 "http://127.0.0.1:${WAYPOINT_LAUNCH_PORT}/api/health" >/dev/null 2>&1; then
-  mkdir -p data
-  npm start >data/server.log 2>&1 &
-  for attempt in {1..30}; do
-    if curl -fsS --max-time 1 "http://127.0.0.1:${WAYPOINT_LAUNCH_PORT}/api/health" >/dev/null 2>&1; then break; fi
-    sleep 0.3
-  done
+page="http://localhost:4317"
+running() { curl -fsS --max-time 2 "http://127.0.0.1:4317/api/health" >/dev/null 2>&1; }
+if running; then
+  echo "Waypoint is already running at $page"
+  open "$page"
+  exit 0
 fi
-if ! curl -fsS --max-time 2 "http://127.0.0.1:${WAYPOINT_LAUNCH_PORT}/api/health" >/dev/null 2>&1; then
-  echo "Waypoint did not start. See data/server.log."
+if ! command -v node >/dev/null || [ "$(node -p 'parseInt(process.versions.node)')" -lt 24 ]; then
+  echo "Waypoint needs Node.js 24 or newer. Get it at https://nodejs.org/ and open this again."
   exit 1
 fi
-open "http://127.0.0.1:${WAYPOINT_LAUNCH_PORT}/"
-echo "Waypoint is open at http://127.0.0.1:${WAYPOINT_LAUNCH_PORT}/"
+if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then npm ci; fi
+if [ ! -f dist/index.html ] || [ -n "$(find src shared public index.html package.json -newer dist/index.html -print -quit)" ]; then npm run build; fi
+( for attempt in {1..60}; do if running; then open "$page"; break; fi; sleep 0.5; done ) &
+echo "Keep this window open while you use Waypoint."
+exec npm start

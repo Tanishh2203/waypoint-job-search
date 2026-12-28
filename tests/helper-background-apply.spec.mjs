@@ -15,7 +15,7 @@ async function board(confirmation,{replacesPage=false}={}){
   const seen=[]
   let applied=0
   const helper=await openPlainHelper(({hostname,pathname,searchParams})=>{
-    if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Waypoint</h1>'
     if(hostname!=='www.hirist.com')return
     if(pathname==='/apply'){applied++;seen.push(searchParams.get('visibility'));return 'ok'}
     if(replacesPage&&pathname==='/job/applied')return '<title>Job Applied</title><script>setTimeout(()=>{document.body.innerHTML="<p>Your application has been submitted successfully!</p>"},700)</script>'
@@ -40,7 +40,7 @@ test.beforeEach(()=>{
 test('Auto-apply works in a background tab on boards that wait for a frame',async()=>{
   const {open,close,seen,count}=await board('/job/applied?jobId=1690285')
   try{
-    const result=await run(await open('https://waypoint-tanish.vercel.app/'))
+    const result=await run(await open('http://localhost:4317/'))
     expect(result).toMatchObject({ok:true,state:'Submitted',receipt:expect.stringMatching(/application has been submitted/i)})
     expect(count()).toBe(1)
     // The tab stayed in the background the whole time.
@@ -50,7 +50,7 @@ test('Auto-apply works in a background tab on boards that wait for a frame',asyn
 test('a confirmation for another job ID is not a receipt for this one',async()=>{
   const {open,close,count}=await board('/job/applied?jobId=1690999')
   try{
-    const result=await run(await open('https://waypoint-tanish.vercel.app/'))
+    const result=await run(await open('http://localhost:4317/'))
     // The posting itself is then read again, and that status is the proof.
     expect(result).toMatchObject({ok:true,state:'Submitted',receipt:'Shown on the posting: Applied'})
     expect(count()).toBe(1)
@@ -60,7 +60,7 @@ test('a confirmation for another job ID is not a receipt for this one',async()=>
 test('the confirmation is read when the board replaces the page after Apply',async()=>{
   const {open,close,seen,count}=await board('/job/applied?jobId=1690285&ref=search',{replacesPage:true})
   try{
-    const result=await run(await open('https://waypoint-tanish.vercel.app/'))
+    const result=await run(await open('http://localhost:4317/'))
     expect(result).toMatchObject({ok:true,state:'Submitted',receipt:'application has been submitted successfully'})
     expect(count()).toBe(1)
     expect(seen).toEqual(['hidden'])

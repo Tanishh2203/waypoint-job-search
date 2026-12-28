@@ -39,7 +39,7 @@ const streamed=`<main><div id="B:2"></div></main><div hidden id="S:2"><div class
   <script>window.$RB=[[document.getElementById('B:2'),document.getElementById('S:2')]];window.$RV=list=>{window.$RT=performance.now();for(const [to,from] of list){to.replaceChildren(...from.childNodes);from.remove();fetch('/uncovered')}list.length=0};requestAnimationFrame(window.$RV.bind(null,window.$RB))</script>`
 let signedIn=false,uncovered=0,helper,page,clicks=0,saved=[],refuse=false,refused=0
 const site=({hostname,pathname},body)=>{
-  if(hostname==='waypoint-tanish.vercel.app')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Waypoint</h1>'
   if(hostname===engineHost){
     if(pathname!=='/api/chrome/applied')return {status:404,body:'{}'}
     const sent=JSON.parse(body)
@@ -68,7 +68,7 @@ test.beforeAll(async()=>{
   if(!executablePath)return
   helper=await openPlainHelper(site)
   await helper.evaluate(()=>chrome.storage.local.set(Object.fromEntries(['hirist','naukri','foundit'].map(name=>['waypoint-board-'+name,'ab'.repeat(24)]))))
-  page=await helper.open('https://waypoint-tanish.vercel.app/')
+  page=await helper.open('http://localhost:4317/')
 })
 test.afterAll(()=>helper?.close())
 test.beforeEach(()=>{
@@ -105,13 +105,13 @@ test('applied jobs are collected from every board, and again after you visited o
   expect(saved.find(item=>item.board==='foundit').jobs).toEqual([expect.objectContaining({id:'70410009',title:'Python AI Engineer',company:'Example',external:false})])
   saved=[]
   // Without a visit to a board, opening Waypoint reads nothing.
-  await helper.open('https://waypoint-tanish.vercel.app/')
+  await helper.open('http://localhost:4317/')
   await new Promise(resolve=>setTimeout(resolve,1500))
   expect(saved).toEqual([])
   await helper.evaluate(()=>chrome.storage.local.remove('waypoint-applied-hirist'))
   await helper.open(jobs.listed[1])
   await new Promise(resolve=>setTimeout(resolve,1000))
-  const back=await helper.open('https://waypoint-tanish.vercel.app/')
+  const back=await helper.open('http://localhost:4317/')
   await back(()=>addEventListener('message',event=>{if(event.data?.type==='APPLICATIONS_CHANGED')window.changed=event.data.results}))
   await expect.poll(()=>saved.length,{timeout:30000}).toBe(1)
   await expect.poll(()=>back(()=>window.changed?.[0]?.name)).toBe('Hirist')

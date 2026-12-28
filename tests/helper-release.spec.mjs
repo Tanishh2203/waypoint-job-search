@@ -1,15 +1,15 @@
 import { test, expect } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { helperDownload, helperVersion, isOlderVersion } from '../shared/helper-version.mjs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { helperVersion, isOlderVersion } from '../shared/helper-version.mjs'
 
-test('the Helper download matches the extension source and version',()=>{
-  expect(JSON.parse(readFileSync('extension/manifest.json','utf8')).version).toBe(helperVersion)
-  const zip='public'+helperDownload
-  expect(existsSync(zip),'Run npm run build:helper').toBe(true)
-  const files=readdirSync('extension').filter(name=>!name.startsWith('.')).sort()
-  expect(execFileSync('unzip',['-Z1',zip],{encoding:'utf8'}).trim().split('\n').sort()).toEqual(files)
-  for(const name of files)expect(execFileSync('unzip',['-p',zip,name]).equals(readFileSync('extension/'+name)),name+' differs. Run npm run build:helper').toBe(true)
+test('the Helper only talks to Waypoint on this computer and to the job boards',()=>{
+  const manifest=JSON.parse(readFileSync('extension/manifest.json','utf8'))
+  expect(manifest.version).toBe(helperVersion)
+  for(const address of [...manifest.host_permissions,...manifest.content_scripts.flatMap(script=>script.matches)])expect(address).toMatch(/^http:\/\/(localhost:4317|127\.0\.0\.1:(4317|11434))\/\*$/)
+  const boards=/^(www\.)?(naukri\.com|foundit\.in|instahyre\.com|hirist\.com|iimjobs\.com)$/
+  for(const address of manifest.optional_host_permissions)expect(new URL(address.replace('/*','/')).hostname).toMatch(boards)
+  for(const name of readdirSync('extension').filter(name=>name.endsWith('.js')))
+    for(const [,host] of readFileSync('extension/'+name,'utf8').matchAll(/https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/g))expect(host,name).toMatch(boards)
 })
 test('every older Helper is offered an update',()=>{
   for(const version of ['1.9.4','2.1.2','2.2.0','2.2.1',undefined])expect(isOlderVersion(version)).toBe(true)

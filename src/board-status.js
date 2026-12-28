@@ -1,5 +1,7 @@
 import { useCallback,useEffect,useMemo,useState } from 'react'
 
+// The online Waypoint and one on your own computer both work with the Helper.
+export const usesHelper=data=>Boolean(data.cloud||data.localHelper)
 export function helperMessage(type,payload={},timeout=1800){
   const nonce=crypto.randomUUID()
   return new Promise(resolve=>{
@@ -51,9 +53,10 @@ export function isBoardConnected(board,{cloud,installed,links}){
 
 export function useBoardStatus(data){
   const ids=useMemo(()=>data.boards.map(board=>board.id).join(','),[data.boards])
-  const [helper,setHelper]=useState({checking:Boolean(data.cloud),installed:false,links:{}})
+  const cloud=usesHelper(data)
+  const [helper,setHelper]=useState({checking:cloud,installed:false,links:{}})
   const refresh=useCallback(async()=>{
-    if(!data.cloud){setHelper({checking:false,installed:false,links:{}});return}
+    if(!cloud){setHelper({checking:false,installed:false,links:{}});return}
     const ping=await helperMessage('WAYPOINT_HELPER_PING',{},1200)
     if(ping?.type!=='READY'){
       setHelper({checking:false,installed:false,links:{}})
@@ -64,7 +67,7 @@ export function useBoardStatus(data){
       return [id,result?.ok===true&&result.connected===true&&!result.permissionRequired&&!linkedElsewhere(id)]
     }))
     setHelper({checking:false,installed:true,version:ping.version,protocol:ping.protocol,links:Object.fromEntries(links)})
-  },[data.cloud,ids])
+  },[cloud,ids])
   useEffect(()=>{
     let alive=true
     const check=async()=>{
@@ -83,9 +86,9 @@ export function useBoardStatus(data){
   const roles=data.profile?.roles||data.profile?.title||''
   const years=String(data.profile?.experience??'')
   useEffect(()=>{
-    if(data.cloud&&helper.protocol>=2)window.postMessage({source:'waypoint',type:'SET_SEARCH_ROLES',roles,years},location.origin)
-  },[data.cloud,helper.protocol,roles,years])
-  const isConnected=useCallback(board=>isBoardConnected(board,{cloud:data.cloud,...helper}),[data.cloud,helper])
+    if(cloud&&helper.protocol>=2)window.postMessage({source:'waypoint',type:'SET_SEARCH_ROLES',roles,years},location.origin)
+  },[cloud,helper.protocol,roles,years])
+  const isConnected=useCallback(board=>isBoardConnected(board,{cloud,...helper}),[cloud,helper])
   const count=useMemo(()=>data.boards.filter(isConnected).length,[data.boards,isConnected])
   return {helper,isConnected,count,refresh}
 }

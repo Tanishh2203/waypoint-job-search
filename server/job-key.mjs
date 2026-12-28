@@ -15,7 +15,7 @@ export const copies=new Set(Object.values(openBoards).map(board=>board.name))
 // Jobs that you did something with stay, whatever happens to the lists.
 export const keptIds=state=>new Set([...state.applications.map(app=>app.jobId),...(state.saved||[]),...(state.resumes||[]).map(resume=>resume.jobId),...(state.sequences||[]).map(sequence=>sequence.jobId),...(state.inbox||[]).map(message=>message.jobId)].filter(Boolean))
 
-// A fresh start (deploy/fresh-start.mjs) leaves jobs behind and remembers them
+// A fresh start leaves jobs behind and remembers them
 // here, so that the lists and boards that still show them do not bring them back.
 const short=value=>hash(value).slice(0,14)
 export const pastKeys=job=>[short(mergeKey(job)),short('opening|'+opening(job))]

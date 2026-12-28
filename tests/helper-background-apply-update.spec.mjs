@@ -11,7 +11,7 @@ test('a newer version in the folder starts by itself, but never during an applic
   test.setTimeout(120000)
   let opened=0
   const {open,evaluate,close,extension}=await openPlainHelper(({hostname,pathname})=>{
-    if(hostname==='waypoint-tanish.vercel.app'){if(pathname==='/')opened++;return '<h1>Waypoint</h1>'}
+    if(hostname==='localhost'){if(pathname==='/')opened++;return '<h1>Waypoint</h1>'}
     // This posting never finishes, so the application stays in progress.
     if(hostname==='www.hirist.com')return null
   })
@@ -21,7 +21,7 @@ test('a newer version in the folder starts by itself, but never during an applic
     const settings=await open('chrome://extensions/')
     await settings(()=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true}))
     await evaluate(()=>chrome.storage.local.set({'waypoint-board-hirist':'ab'.repeat(24)}))
-    const page=await open('https://waypoint-tanish.vercel.app/')
+    const page=await open('http://localhost:4317/')
     const version=()=>page(()=>new Promise(resolve=>{
       const nonce=crypto.randomUUID(),replies=[]
       addEventListener('message',event=>{if(event.data?.source==='waypoint-helper'&&event.data.nonce===nonce)replies.push(event.data.version)})

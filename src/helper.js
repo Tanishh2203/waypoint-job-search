@@ -1,4 +1,4 @@
-import { helperMessage } from './board-status'
+import { helperMessage, usesHelper } from './board-status'
 import { applicationResumeFile } from './hosted'
 import { api } from './ui'
 import { helperVersion, isOlderVersion } from '../shared/helper-version.mjs'
@@ -19,7 +19,7 @@ export function canAutoApply(data,job,helper){
   if(board&&board.status!=='connected')return false
   if(board?.connectionMode!=='chrome-profile')return !job.manualApply
   // applyJob repeats this preflight immediately before reserving the attempt.
-  return !helper||!data.cloud||Boolean(helper.protocol>=2&&helper.links[board.id])
+  return !helper||!usesHelper(data)||Boolean(helper.protocol>=2&&helper.links[board.id])
 }
 
 // The Helper needs up to about three and a half minutes when a board is slow

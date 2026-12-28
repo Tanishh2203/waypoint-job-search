@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer as createPlainServer } from 'node:http'
 import { createServer } from 'node:https'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,7 +18,8 @@ function chromiumPath(){
 export const executablePath=chromiumPath()
 
 // Starts Chromium with a copy of the extension. A local HTTPS server answers
-// for every outside address, so a test can never reach a real job board.
+// for every outside address, so a test can never reach a real job board. A
+// plain one stands in for a Waypoint on this computer, on port 4317.
 // Playwright's own request routing is not used for these sites, because it
 // misses the first load of a tab that an extension opens. Playwright also
 // attaches to each new tab and can hold its first page until the Helper's
@@ -36,39 +38,42 @@ async function prepare(answer,hosts=[],source='extension'){
   if(source){cpSync(source,extension,{recursive:true});allowBoards(extension,hosts)}
   // A throwaway certificate, made for this run and deleted with the folder.
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-keyout',key,'-out',cert],{stdio:'ignore'})
-  const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(request,response)=>{
+  const handle=scheme=>async(request,response)=>{
     const chunks=[]
     for await(const chunk of request)chunks.push(chunk)
-    const reply=await answer(new URL(request.url,'https://'+request.headers.host),Buffer.concat(chunks).toString(),request)
+    const reply=await answer(new URL(request.url,scheme+'://'+request.headers.host),Buffer.concat(chunks).toString(),request)
     if(reply===null)return
     const {status=200,headers={},body=''}=typeof reply==='string'?{body:reply}:reply||{status:404}
     response.writeHead(status,{'Content-Type':'text/html; charset=utf-8',...headers}).end(body)
-  })
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  }
+  const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},handle('https')),plain=createPlainServer(handle('http'))
+  for(const item of [server,plain])await new Promise(resolve=>item.listen(0,'127.0.0.1',resolve))
+  const here=item=>'127.0.0.1:'+item.address().port
   const args=['--headless=new',...(source?['--disable-extensions-except='+extension,'--load-extension='+extension]:['--enable-unsafe-extension-debugging']),'--ignore-certificate-errors',
-    '--host-resolver-rules=MAP * 127.0.0.1:'+server.address().port+', EXCLUDE 127.0.0.1, EXCLUDE localhost'
+    '--host-resolver-rules='+['localhost:4317 '+here(plain),'127.0.0.1:4317 '+here(plain),'*:443 '+here(server),'*:80 '+here(server)].map(rule=>'MAP '+rule).join(', ')
   ]
   const clean=()=>{
-    server.closeAllConnections();server.close()
+    for(const item of [server,plain]){item.closeAllConnections();item.close()}
     rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:200})
   }
   return {args,clean,extension,profile:join(folder,'profile')}
 }
-export async function openHelper(baseURL,answer){
-  const {args,clean,profile}=await prepare(answer,[baseURL+'/*'])
+export async function openHelper(baseURL,answer,source){
+  const {args,clean,profile}=await prepare(answer,[baseURL+'/*'],source)
   const context=await chromium.launchPersistentContext(profile,{executablePath,channel:undefined,headless:false,args})
   const close=async()=>{await context.close();clean()}
   return {context,close,worker:async()=>context.serviceWorkers()[0]||context.waitForEvent('serviceworker')}
 }
 
-// Starts without the Helper, like the Chrome of somebody new. add(zip) unzips
-// the download and adds it, which is what "Load unpacked" does.
+// Starts without the Helper, like the Chrome of somebody new. add(source) takes
+// the downloaded ZIP or a folder and adds it, which is what "Load unpacked" does.
 export async function openWithoutHelper(answer){
   const {args,clean,extension,profile}=await prepare(answer,[],'')
   const context=await chromium.launchPersistentContext(profile,{executablePath,channel:undefined,headless:false,args,ignoreDefaultArgs:['--disable-extensions'],acceptDownloads:true})
   const close=async()=>{await context.close();clean()}
-  const add=async zip=>{
-    execFileSync('unzip',['-q',zip,'-d',extension])
+  const add=async source=>{
+    if(existsSync(join(source,'manifest.json')))cpSync(source,extension,{recursive:true})
+    else execFileSync('unzip',['-q',source,'-d',extension])
     allowBoards(extension)
     const session=await context.browser().newBrowserCDPSession()
     return (await session.send('Extensions.loadUnpacked',{path:extension})).id

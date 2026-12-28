@@ -1,5 +1,6 @@
 import express from 'express'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { read, change, now, notify, stages, originalPdf, savedBody, saveOriginalPdf, storageUsage } from './store.mjs'
 import { chooseUsRemote, dropJobs, keepChoices, refresh, tidyJobs, viewJobs, importJob, importJobBatch, publicUrl } from './jobs.mjs'
@@ -16,6 +17,7 @@ import { aiSpecialties, matchesAiSpecialty, matchesRole, withinWindow } from '..
 import { targetForJob } from './apply/targets.mjs'
 import { closeBrowser } from './apply/browser.mjs'
 import { boardConnections, connectBoard, verifyBoard, disconnectBoard, captureBoardJob, scheduleBoardSync, syncBoard, useOpenBoardSource, createChromeProfileCode, importFromChromeProfile, personOfHelper, recordAppliedFromChrome, disconnectChromeProfile, boardBrowserPage } from './board-connections.mjs'
+import { boardMode, localHelper } from './board-mode.mjs'
 import { ashbyBoard, ashbySubmit } from './apply/ashby.mjs'
 import { jobFeedUrl } from './feed-input.mjs'
 import { discoverAddress, emailEnrichmentReady, updateAddress, verifyContact } from './contact-email.mjs'
@@ -121,7 +123,7 @@ function workspaceJobs(state,topics=new Map()){
     const provider=job.sample?null:targetForJob(job)?.provider||null
     const boardId=helperBoardIds[provider]
     const helperSession=boardId&&state.boardConnections?.[boardId]?.status==='connected'&&state.boardConnections[boardId]?.connectionMode==='chrome-profile'
-    return {...job,...topic,...(description?{textLength:description.length,...(description.length>=(openNames.has(job.source)?4990:13990)?{shortened:true}:{})}:{}),helperApply:Boolean(helperSession),manualApply:!helperSession&&(!isOwner()||(env.WAYPOINT_BOARD_MODE||'profile-links')==='profile-links'||env.WAYPOINT_BROWSER_ENABLED==='0'),browserApply:provider}
+    return {...job,...topic,...(description?{textLength:description.length,...(description.length>=(openNames.has(job.source)?4990:13990)?{shortened:true}:{})}:{}),helperApply:Boolean(helperSession),manualApply:!helperSession&&(!isOwner()||boardMode==='profile-links'||env.WAYPOINT_BROWSER_ENABLED==='0'),browserApply:provider}
   })
   return {jobs,topics:current}
 }
@@ -130,7 +132,7 @@ function workspace(state){
   const boardDates=Object.values(state.boardConnections||{}).map(entry=>entry?.sync?.date).filter(Boolean)
   const latestSync=[state.lastSync?.date,...boardDates].filter(Boolean).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]
   const lastSync=latestSync?{...state.lastSync,date:latestSync}:state.lastSync
-  return {...safe,lastSync,account:account(),google:google?{email:google.email}:null,masterPdf:masterPdf?{name:masterPdf.name}:null,boards:boardConnections(state),stages,recipes,stepKinds,playbooks,tones,portals:ports,cloud:cloudMode,embeddedBrowser:isOwner(),boardConnectionMethod:process.env.WAYPOINT_BOARD_MODE||'profile-links',access:{
+  return {...safe,lastSync,account:account(),google:google?{email:google.email}:null,masterPdf:masterPdf?{name:masterPdf.name}:null,boards:boardConnections(state),stages,recipes,stepKinds,playbooks,tones,portals:ports,cloud:cloudMode,embeddedBrowser:isOwner(),boardConnectionMethod:boardMode,...(localHelper?{localHelper:{folder:fileURLToPath(new URL('../extension',import.meta.url))}}:{}),access:{
     mail:emailConfigured(),inbox:inboxConfigured(),whatsapp:waConfigured(),whatsappInbound:whatsappInboundReady(),whatsappActivity:!!env.WHATSAPP_ACTIVITY_TEMPLATE,greenhouse:greenhouseEnabled(),greenhouseBoard:greenhouseEnabled()?env.GREENHOUSE_BOARD:'',ashbyBoard:ashbyBoard(),checkout:!!env.WAYPOINT_CHECKOUT_URL,mailProviders:isOwner()?mailProviders():{},referralSearch:referralSearchReady(),emailEnrichment:emailEnrichmentReady()
   }}
 }
@@ -299,7 +301,7 @@ route('patch','/profile',({body})=>change(s=>{
   Object.keys(profile).filter(key=>key!=='demo' && key in body).forEach(key=>{profile[key]=str(body[key],key==='resume'?36000:key==='history'?14000:1500)})
   if(profile.email) assert(addressOk(profile.email),'Enter a valid email.')
   // The owner's example has job titles of its own. Somebody new starts with none.
-  profile.demo=!Boolean(profile.name || profile.resume || profile.history || !isOwner()&&(profile.roles||profile.title))
+  profile.demo=!Boolean(profile.name || profile.resume || profile.history || (!isOwner()||localHelper)&&(profile.roles||profile.title))
   s.profile=profile
   return profile
 }))
@@ -623,7 +625,7 @@ if(process.argv.includes('--dev')){
 }
 const listener=app.listen(port,cloudMode?(env.WAYPOINT_BIND||'127.0.0.1'):'127.0.0.1',error=>{
   if(error){console.error('Waypoint could not start:',error.message);process.exitCode=1;return}
-  console.log(cloudMode?'Waypoint cloud engine is running.':'Waypoint is running at http://127.0.0.1:'+port)
+  console.log(cloudMode?'Waypoint cloud engine is running.':'Waypoint is running at http://'+(localHelper?'localhost':'127.0.0.1')+':'+port)
   asOwner(startWhatsAppReceiver)
 })
 // Old jobs also go when no list is read for a while.
