@@ -86,7 +86,7 @@ LinkedIn, Indeed, Glassdoor, Wellfound, Cutshort, Y Combinator, Upwork, Freelanc
 - **A computer.** Waypoint was tested on a Mac. The commands below are the same on Windows and Linux, but nobody has tested it there yet.
 - **[Google Chrome](https://www.google.com/chrome/)**
 - **[Node.js](https://nodejs.org/) 24 or newer.** This runs Waypoint.
-- **[Git](https://git-scm.com/downloads)**. This downloads Waypoint and its updates.
+- **[Git](https://git-scm.com/downloads)**. This downloads Waypoint and its updates. You can also [do it without Git](#without-git-download-the-zip).
 - **Your resume** as a PDF, Word (DOCX) or text file. A job title is enough to start.
 
 To check Node.js, open **Terminal** (on Windows: **PowerShell**) and type `node -v`. It must show `v24` or a higher number.
@@ -108,6 +108,24 @@ npm start
 When you see `Waypoint is running at http://localhost:4317`, open **http://localhost:4317** in Chrome.
 
 **Keep that window open while you use Waypoint.** Close it, or press `Ctrl + C` in it, to stop Waypoint. Nothing is lost.
+
+The Chrome extension comes with it, in the folder `extension`. You add it to Chrome in [Step 2](#step-2-add-the-chrome-extension-waypoint-helper).
+
+### Without Git: download the ZIP
+
+1. Open the [project page](https://github.com/Tanishh2203/waypoint-job-search), press the green **Code** button and choose **Download ZIP**.
+2. Unzip the file. On a Mac, double-click it. On Windows, right-click it and choose **Extract All**.
+3. Move the folder `waypoint-job-search-main` to a place where you will keep it, for example Documents.
+4. In Terminal or PowerShell, type `cd` and a space, drag the folder into the window and press Enter.
+5. Run these commands:
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Git is the better choice if you want updates, because it keeps your data and your connected boards.
 
 ### Start it again later
 
@@ -132,19 +150,21 @@ No resume at hand? Press **I have no resume at hand** and enter the job title yo
 
 Your first jobs now arrive from the boards that need no account. The first time takes about half a minute.
 
-### Step 2: Add Waypoint Helper to Chrome
+### Step 2: Add the Chrome extension (Waypoint Helper)
 
-The Helper is already in your Waypoint folder, so there is nothing to download.
+The extension is called **Waypoint Helper**. It is already in your Waypoint folder, so there is nothing more to download. It is not in the Chrome Web Store, so you add it by hand once:
 
 1. Open a new tab in Chrome, type `chrome://extensions` in the address bar and press Enter.
 2. Switch on **Developer mode** at the top right.
 3. Press **Load unpacked** at the top left.
-4. Choose the folder **`extension`** inside your `waypoint-job-search` folder.
+4. Choose the folder **`extension`** inside your Waypoint folder.
 5. Go back to **Boards** in Waypoint. It notices the Helper by itself.
 
 The **Boards** page shows the exact address of that folder, with a button to copy it:
 
 <img src="docs/images/2-add-helper.png" width="640" alt="The card on the Boards page with the steps to add the Helper">
+
+**Do not move or delete the Waypoint folder later.** Chrome runs the extension from there. The extension only works while Waypoint is running.
 
 > Chrome may say that it cannot verify where the extension comes from. It says that about every extension that is not from the Chrome Web Store.
 
@@ -202,6 +222,8 @@ npm start
 ```
 
 Your data and your connected boards stay. The Helper notices its new files and restarts by itself after a few minutes. Do not add it to Chrome a second time.
+
+**Did you download the ZIP?** Then stop Waypoint, download the new ZIP and unzip it. Copy the folder `data` from your old Waypoint folder into the new one, and run the three commands from [the ZIP steps](#without-git-download-the-zip) there. In `chrome://extensions`, remove the old Helper and add the `extension` folder of the new one. Then connect your boards again.
 
 ---
 
